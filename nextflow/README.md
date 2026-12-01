@@ -78,7 +78,7 @@ The pipeline was run on 349 *Staphylococcus aureus* genome assemblies from
 `/extra/Gordon_et_al_2017_raw_assemblies` (server Celsius).
 All 349 genomes were assigned a sequence type (ST), with 8 distinct STs detected.
 
-![tree](nextflow/tree.png)
+![tree](tree.png)
 
 Number of genomes per ST was counted with:
 
