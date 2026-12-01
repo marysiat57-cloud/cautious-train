@@ -1,4 +1,14 @@
+//MLST pipeline for Staphylococcus aureus genome assemblies
+//blastn -> filtres -> mlst -> mergeres -> unique -> tree
+
 nextflow.enable.types = true
+
+// Process blastn: for each genome perform a nucleotide BLAST search using:
+// - a single-sequence FASTA query file (allele no. 1 of one MLST gene)
+// - a multiple-sequence FASTA file (one staphylococcal genome assembly contigs)
+// Uncompress the gzipped genome assembly file and redirect the output
+// to blastn's stdin while asking blastn to read the subject FASTA sequence
+// from that stream ('-' instead of a subject file path)
 
 process blastn {
     container "${projectDir}/images/powb-blast.sif"
@@ -20,6 +30,9 @@ process blastn {
         """
 }
 
+// Process filtres: for each search retain 100% query coverage hits (alignments)
+// of the same length as the query sequence (gapless alignment)
+
 process filtres {
     container "${projectDir}/images/powb-python.sif"
     
@@ -40,6 +53,10 @@ process filtres {
         """
 }
 
+// Process mlst: perform MLST analysis, one genome at a time.
+// The allele sequences found in the genome are looked up in the PubMLST
+// database files to get the allele numbers and then the sequence type (ST)
+
 process mlst{
     container "${projectDir}/images/powb-python.sif"
     
@@ -56,6 +73,9 @@ process mlst{
            --alleles $fout --output mlst_${asmid}.tsv
         """
 }
+
+// Process mergeres: join the MLST results of all genomes into one file
+// using a short Groove script (no wildcards left in the output: one file)
 
 process mergeres {
     input:
@@ -78,6 +98,9 @@ process mergeres {
         }
 }
 
+// Process uniquep: from the merged MLST results extract unique merged MLST loci
+// sequences (i.e., one sequence per ST) to a FASTA file (it serves as an MSA)
+
 process uniquep {
     container "${projectDir}/images/powb-python.sif"
     input:
@@ -90,6 +113,10 @@ process uniquep {
         """unique.py --input $input --output unique.tsv
         """
 }
+
+// Process tree: take the merged MLST results and the extracted merged MLST loci
+// sequences, and then compute and visualise a phylogenetic tree (NJ tree)
+// together with the number of genomes per ST
 
 process tree {
     container "${projectDir}/images/powb-python.sif"
@@ -106,6 +133,8 @@ process tree {
         """
 }
 
+// Main part of the workflow defines cols used in processes, than creates channels, which are used by processes.
+// Publish part specifies which channels output will be published for user 
 
 workflow {
     main:
@@ -142,6 +171,8 @@ workflow {
         merge = merge_ch
         tree = tree_ch
 }
+
+// Output publishes specifed channels
 
 output{
     merge {}
