@@ -30,46 +30,12 @@ has its own sequence type (ST). The allele numbers and STs come from the
 queries + genomes -> blastn -> filtres -> mlst -> mergeres -> unique -> tree
 ```
 
-## Repository structure
-
-```
-.
-├── Snakefile              # the pipeline
-├── config.yml             # settings (directory with genomes)
-├── envs/                  # conda environments (.yml)
-│   ├── powb-snake.yml     #   snakemake itself
-│   ├── powb-blast.yml     #   BLAST+
-│   └── powb-python.yml    #   python packages used by the scripts
-├── scripts/               # python scripts used by the rules
-│   ├── filter.py
-│   ├── mlst.py
-│   ├── unique.py
-│   └── tree.py
-├── input/
-│   ├── queries/           # 7 query sequences (*.fna), one gene per file
-│   ├── alleles.fna        # PubMLST allele sequences
-│   └── bigsdb.tsv         # PubMLST table: allele numbers -> ST
-├── genomes_test/          # optional: 10 test genomes (*.fna.gz)
-├── results/               # final figure for the full data set
-└── README.md
-```
-
-The directories `output/`, `log/` and `.snakemake/` are created by Snakemake and
-are not kept in the repository (see `.gitignore`). The full genome assemblies
-are not stored in Git. The seven small `input/queries/*.fna` files can be committed
-for reproducibility; the reference files `input/alleles.fna` and `input/bigsdb.tsv`
-are required inputs but are kept separately on Celsius and are not committed.
-When running on another system, provide these reference files at the same paths.
-Check whether `genomes_test/` is included before using the default test run.
-
 ## Requirements
 
 - Linux
-- Containters ###### ścieżka/image?
+- Containters with packages specified in `powb-python.yml` and `powb-blast.yml`
 - Nextflow (installed from `envs/powb-next.yml`)
 
-The other environments (`powb-blast`, `powb-python`) are created automatically
-by Snakemake when the pipeline is run with `--sdm conda`.
 
 ## How to run
 
@@ -82,29 +48,27 @@ cd cautious-train
 conda env create --file envs/powb-next.yml
 conda activate powb-next
 
-# 3. run on the genomes (directory set in config.yml)
+# 3. run on the genomes (directory set in `nextflow.config`)
 nextflow run main.nf -with-apptainer
 ```
 
-To run on a different set of genomes change `genomesdir` in `config.yml`
+To run on a different set of genomes change `genomesdir` in `nextflow.config`
 or give it in the command line. The genome files must be named `<assembly ID>.fna.gz`.
 
 ```bash
-# remove the results of the previous run first, because the merge rules
-# collect all files that are in the output directories
+# remove the results of the previous run first, because the merge process
+# collects all files that are in the output directories
 rm -r results
-
-snakemake --cores 30 --sdm conda \
-          --config genomesdir=/extra/Gordon_et_al_2017_raw_assemblies
+nextflow run main.nf -with-apptainer
 ```
 
 ## Output
 
 | File | Content |
 |---|---|
-| `output/merge_mlst/merged.tsv` | table with `asmid`, `ST` and `mergedseq` for every genome |
-| `output/tree.newick` | NJ tree in the Newick format |
-| `output/tree.png` | the tree and the number of genomes per ST |
+| `merged.tsv` | table with `asmid`, `ST` and `mergedseq` for every genome |
+| `tree.newick` | NJ tree in the Newick format |
+| `tree.png` | the tree and the number of genomes per ST |
 
 Log file of all processes are in `nextflow.log`.
 
@@ -114,7 +78,7 @@ The pipeline was run on 349 *Staphylococcus aureus* genome assemblies from
 `/extra/Gordon_et_al_2017_raw_assemblies` (server Celsius).
 All 349 genomes were assigned a sequence type (ST), with 8 distinct STs detected.
 
-############![tree](/tree.png) poprawna ścieżka ?
+![tree](nextflow/tree.png)
 
 Number of genomes per ST was counted with:
 
